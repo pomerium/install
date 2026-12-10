@@ -39,3 +39,9 @@ sed-file ./zero/helm/Chart.yaml \
 
 sed-file ./zero/helm/Chart.yaml \
   's/(appVersion: )(.*)/\1v'"$CORE_VERSION"'/g'
+
+sed-file ./enterprise/kustomize/core/kustomization.yaml \
+  's#(github.com/pomerium/ingress-controller/config/default\?ref=v)[^ ]*#\1'"$INGRESS_CONTROLLER_VERSION"'#'
+
+sed-file ./enterprise/kustomize/console/deployment/image.yaml \
+  's#(image: pomerium/pomerium:v).*#\1'"$ENTERPRISE_VERSION"'#'
