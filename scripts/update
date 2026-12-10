@@ -4,6 +4,9 @@ set -euo pipefail
 CORE_VERSION="${CORE_VERSION?'CORE_VERSION is required'}"
 ENTERPRISE_VERSION="${ENTERPRISE_VERSION?'ENTERPRISE_VERSION is required'}"
 INGRESS_CONTROLLER_VERSION="${INGRESS_CONTROLLER_VERSION?'INGRESS_CONTROLLER_VERSION is required'}"
+# The ingress-controller ref to take the CRDs from. Release branches use the
+# release tag; the nightly update sets this to refs/heads/main on main.
+CRD_REF="${CRD_REF:-refs/tags/v$INGRESS_CONTROLLER_VERSION}"
 
 # Release branches are named after the minor version, e.g. 0.34.2 -> 0-34-0.
 RELEASE_BRANCH="$(echo "$CORE_VERSION" | awk -F. '{ print $1 "-" $2 "-0" }')"
@@ -12,7 +15,7 @@ download-file() {
   local _dst="${1}"
   local _url="${2}"
   echo "updating $_dst from $_url"
-	curl -s -o "$_dst" -z "$_dst" "$_url"
+  curl -fsS -o "$_dst" "$_url"
 }
 
 sed-file() {
@@ -25,8 +28,10 @@ sed-file() {
   mv "$_tmp" "$_dst"
 }
 
-download-file "./ingress-controller/kustomize/crd/bases/ingress.pomerium.io_pomerium.yaml" \
-  "https://raw.githubusercontent.com/pomerium/ingress-controller/refs/tags/v$INGRESS_CONTROLLER_VERSION/config/crd/bases/ingress.pomerium.io_pomerium.yaml"
+for crd in ingress.pomerium.io_pomerium.yaml gateway.pomerium.io_policyfilters.yaml; do
+  download-file "./ingress-controller/kustomize/crd/bases/$crd" \
+    "https://raw.githubusercontent.com/pomerium/ingress-controller/$CRD_REF/config/crd/bases/$crd"
+done
 
 sed-file ./ingress-controller/terraform/variables.tf \
   '/image_tag/{n;n;n;s/".*"/"v'"$INGRESS_CONTROLLER_VERSION"'"/}'

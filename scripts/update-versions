@@ -1,0 +1,51 @@
+#!/bin/bash
+# Sets the versions in the Makefile to the latest Pomerium releases.
+#
+#   scripts/update-versions          latest releases (for main)
+#   scripts/update-versions 0-34-0   latest patch releases for a release branch
+#
+# Run `make update` afterwards to apply them.
+set -euo pipefail
+
+BRANCH="${1:-main}"
+
+if [ "$BRANCH" = "main" ]; then
+  PREFIX=""
+elif [[ "$BRANCH" =~ ^([0-9]+)-([0-9]+)-0$ ]]; then
+  PREFIX="${BASH_REMATCH[1]}.${BASH_REMATCH[2]}."
+else
+  echo "unsupported branch: $BRANCH" >&2
+  exit 1
+fi
+
+# latest-version prints the newest stable vX.Y.Z tag of a pomerium repository
+# that starts with PREFIX, without the leading v.
+latest-version() {
+  local _repo="${1}"
+  local _version
+  _version="$(git ls-remote --tags --refs "https://github.com/pomerium/$_repo.git" |
+    sed -nE 's#.*refs/tags/v([0-9]+\.[0-9]+\.[0-9]+)$#\1#p' |
+    awk -v p="$PREFIX" 'index($0, p) == 1' |
+    sort -V |
+    tail -n 1)"
+  if [ -z "$_version" ]; then
+    echo "no ${PREFIX:+${PREFIX}x }release found for pomerium/$_repo" >&2
+    exit 1
+  fi
+  echo "$_version"
+}
+
+CORE_VERSION="$(latest-version pomerium)"
+INGRESS_CONTROLLER_VERSION="$(latest-version ingress-controller)"
+# the enterprise console ships in the pomerium/pomerium image
+ENTERPRISE_VERSION="$CORE_VERSION"
+
+echo "core: $CORE_VERSION, enterprise: $ENTERPRISE_VERSION, ingress controller: $INGRESS_CONTROLLER_VERSION"
+
+_tmp="$(mktemp)"
+sed -E \
+  -e 's/^(export CORE_VERSION=).*/\1'"$CORE_VERSION"'/' \
+  -e 's/^(export ENTERPRISE_VERSION=).*/\1'"$ENTERPRISE_VERSION"'/' \
+  -e 's/^(export INGRESS_CONTROLLER_VERSION=).*/\1'"$INGRESS_CONTROLLER_VERSION"'/' \
+  Makefile > "$_tmp"
+mv "$_tmp" Makefile
