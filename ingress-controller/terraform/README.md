@@ -4,9 +4,9 @@ Docs: https://www.pomerium.com/docs/deploying/k8s/install
 
 ```terraform
 module "pomerium_ingress_controller" {
-    source = "git:https://github.com/pomerium/install//ingress-controller/terraform?ref=REF"
+    source = "git::https://github.com/pomerium/install//ingress-controller/terraform?ref=REF"
 }
 ```
 
-Where `REF` may be an individual commit, a branch (i.e. `main`) or version tag (i.e. `v0.28.0`).
+Where `REF` is a release branch matching your Pomerium version (e.g. `0-34-0`), `main`, or an individual commit.
 
