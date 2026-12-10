@@ -24,11 +24,6 @@ variable "administrators" {
   description = "The list of administrators for the enterprise installation"
 }
 
-variable "image_registry_password" {
-  type        = string
-  description = "The password for the image registry"
-}
-
 variable "db_tier" {
   type        = string
   description = "The tier of the database"
@@ -44,13 +39,13 @@ variable "prefix" {
 variable "ingress_controller_image_tag" {
   type        = string
   description = "The image tag for the ingress controller"
-  default     = "main"
+  default     = "v0.34.2"
 }
 
 variable "pomerium_enterprise_image_tag" {
   type        = string
   description = "The image tag for the enterprise installation"
-  default     = "main"
+  default     = "v0.34.2"
 }
 
 variable "use_clustered_databroker" {

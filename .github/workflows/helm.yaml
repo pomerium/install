@@ -1,8 +1,22 @@
 name: Publish Helm Chart
+
+# Publishes the chart from release branches (e.g. 0-34-0). A chart version is
+# only published once: pushes that don't change the version in Chart.yaml are
+# skipped, so published versions are never overwritten. Bump the version (see
+# `make update`) to publish a fix. Development builds from main are published
+# by helm-dev.yaml.
+
 on:
-  release:
-    types:
-      - published
+  push:
+    branches:
+      - "[0-9]+-[0-9]+-[0-9]+"
+    paths:
+      - "zero/helm/**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -11,12 +25,26 @@ jobs:
         uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
       - name: Install Helm CLI
         uses: azure/setup-helm@dda3372f752e03dde6b3237bc9431cdc2f7a02a2 # v5.0.0
+      - name: Check version
+        id: version
+        run: |
+          VERSION="$(helm show chart ./zero/helm | awk '/^version:/ { print $2 }')"
+          echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
+          if helm show chart oci://registry-1.docker.io/pomerium/pomerium-zero --version "${VERSION}" > /dev/null 2>&1; then
+            echo "::notice::pomerium-zero ${VERSION} is already published; skipping"
+            echo "publish=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "publish=true" >> "$GITHUB_OUTPUT"
+          fi
       - name: Login
+        if: steps.version.outputs.publish == 'true'
         run: |
           helm registry login registry-1.docker.io --username="${{ secrets.DOCKERHUB_USER }}" --password="${{ secrets.DOCKERHUB_SECRET_1124 }}"
       - name: Package Chart
+        if: steps.version.outputs.publish == 'true'
         run: |
           helm package ./zero/helm
       - name: Push Chart
+        if: steps.version.outputs.publish == 'true'
         run: |
-          find . -maxdepth 1 -type f -name "pomerium-zero-*.tgz" -exec helm push {} oci://registry-1.docker.io/pomerium \;
+          helm push "pomerium-zero-${{ steps.version.outputs.version }}.tgz" oci://registry-1.docker.io/pomerium
