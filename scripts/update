@@ -5,6 +5,9 @@ CORE_VERSION="${CORE_VERSION?'CORE_VERSION is required'}"
 ENTERPRISE_VERSION="${ENTERPRISE_VERSION?'ENTERPRISE_VERSION is required'}"
 INGRESS_CONTROLLER_VERSION="${INGRESS_CONTROLLER_VERSION?'INGRESS_CONTROLLER_VERSION is required'}"
 
+# Release branches are named after the minor version, e.g. 0.34.2 -> 0-34-0.
+RELEASE_BRANCH="$(echo "$CORE_VERSION" | awk -F. '{ print $1 "-" $2 "-0" }')"
+
 download-file() {
   local _dst="${1}"
   local _url="${2}"
@@ -29,7 +32,13 @@ sed-file ./ingress-controller/terraform/variables.tf \
   '/image_tag/{n;n;n;s/".*"/"v'"$INGRESS_CONTROLLER_VERSION"'"/}'
 
 sed-file ./recipe/ingress-controller-enterprise-terraform-gke/README.md \
-  's/(ref=v)(.*)(")/\1'"$INGRESS_CONTROLLER_VERSION"'\3/g'
+  's/(ref=)[^"]*(")/\1'"$RELEASE_BRANCH"'\2/g'
+
+sed-file ./recipe/ingress-controller-enterprise-terraform-gke/variables.tf \
+  '/ingress_controller_image_tag/{n;n;n;s/".*"/"v'"$INGRESS_CONTROLLER_VERSION"'"/}'
+
+sed-file ./recipe/ingress-controller-enterprise-terraform-gke/variables.tf \
+  '/pomerium_enterprise_image_tag/{n;n;n;s/".*"/"v'"$ENTERPRISE_VERSION"'"/}'
 
 sed-file ./enterprise/terraform/kubernetes/variables.tf \
   '/image_tag/{n;n;n;s/".*"/"v'"$ENTERPRISE_VERSION"'"/}'

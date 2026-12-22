@@ -18,7 +18,7 @@ locals {
 }
 
 module "pomerium_enterprise" {
-  source = "git::https://github.com/pomerium/install//enterprise/terraform/kubernetes?ref=main"
+  source = "../../enterprise/terraform/kubernetes"
 
   depends_on = [
     module.pomerium_ingress_controller,
@@ -30,9 +30,8 @@ module "pomerium_enterprise" {
 
   image_tag = var.pomerium_enterprise_image_tag
 
-  database_url            = local.enterprise_dsn
-  license_key             = var.license_key
-  image_registry_password = var.image_registry_password
+  database_url = local.enterprise_dsn
+  license_key  = var.license_key
 
   console_ingress     = local.console_ingress
   console_api_ingress = local.console_api_ingress
